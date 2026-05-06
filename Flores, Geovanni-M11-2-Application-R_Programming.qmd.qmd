@@ -1,0 +1,323 @@
+---
+title: "Introduction to Functional Programming in R"
+author: "Geovanni Flores"
+date: "April 24, 2026"
+format: 
+  html:
+    theme: flatly
+    toc: true
+    toc-depth: 3
+    toc-expand: 1
+    toc-location: right-body
+    embed-resources: true
+execute: 
+  freeze: auto
+editor_options: 
+  chunk_output_type: console
+---
+
+# Libraries
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(purrr)
+library(janitor)
+```
+
+
+# Question 1
+
+```{r}
+quantity <- 50
+
+if (quantity > 20) {
+  print("You sold a lot")
+} else {
+  print("Not enough for today.")
+}
+```
+
+# Question 2 
+
+```{r}
+sales <- 25
+
+if (sales < 20) {
+  print("Not enough for today.")
+} else if (sales >= 20 & sales <= 30) {
+  print("Average Day.")
+} else {
+  print("You had a great day!")
+}
+```
+
+# Question 3
+
+```{r}
+category <- "A"
+price <- 100
+
+tax_rate <- if (category == "A") {
+  8
+} else if (category == "B") {
+  10
+} else if (category == "C") {
+  20
+}
+
+final_price <- price |> (\(x) x * (1 + tax_rate / 100))()
+
+paste("A tax rate of", tax_rate, "% is applied. The total price is", final_price, ".") |> print()
+```
+
+# Question 4
+
+```{r}
+q4 <- c(2, 5, 3, 9, 8, 11, 6)
+
+count <- 0
+
+q4 |> (\(x) for (i in x) {
+  if (i %% 2 == 0) {
+    count <<- count + 1
+  }
+})()
+
+count |> print()
+```
+
+# Question 5
+
+```{r}
+q5 <- 1:8
+
+q5 |> (\(x) for (i in x) {
+  if (i > 4 & i %% 2 == 0) {
+    print(i)
+  } else {
+    print("Condition not satisfied")
+  }
+})()
+```
+
+# Question 6
+
+```{r}
+pow <- function(x, y) {
+  result <- x |> (\(base) base^y)()
+  
+  paste(x, "raised to the power of", y, "is", result, ".") |> print()
+}
+
+pow(8, 2)
+```
+
+# Question 7
+
+## Q7.1
+
+```{r}
+df <- data.frame(x = 1:4, y = 5:8, z = 10:13)
+
+df$row_mean <- df |> apply(1, mean)
+df$row_sum  <- df |> apply(1, sum)
+
+df |> print()
+```
+
+## Q7.2
+
+```{r}
+q8 <- c(12, 18, 6)
+
+q8 |> sapply(sqrt) |> print()
+q8 |> map_dbl(sqrt) |> print()
+```
+
+## Q7.3
+```{r}
+q9 <- list(A = 1:5, B = 6:20, C = 1)
+
+q9 |> sapply(length) |> print()
+q9 |> map_int(length) |> print()
+```
+
+## Q7.4
+
+::: {.callout-note}
+**Answer**: lapply always returns a list, while sapply simplifies the result
+into a vector or matrix when possible. `map()` from purrr is similar to
+lapply (always returns a list). `map_dbl()`, `map_int()`, etc. are similar
+to sapply as they return simplified vectors of a specific type. To calculate
+exponentials of three numbers, sapply or `map_dbl` should be used because
+they simplify the output into a clean numeric vector, making the results
+easier to read and work with.
+:::
+
+# Question 8
+
+## Q8.1
+
+```{r}
+theme_set(theme_bw())
+
+student_ratio <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2019/2019-05-07/student_teacher_ratio.csv")
+```
+
+## Q8.2
+
+```{r}
+student_ratio |> count(year) |> print()
+student_ratio |> count(indicator) |> print()
+student_ratio |> count(country) |> print()
+```
+
+## Q8.3
+
+```{r}
+top_bottom_2012 <- student_ratio |>
+  filter(year == 2012, indicator == "Primary Education") |>
+  filter(!is.na(student_ratio)) |>
+  group_by(country) |>
+  summarise(ratio = mean(student_ratio, na.rm = TRUE)) |>
+  arrange(ratio) |>
+  (\(x) bind_rows(head(x, 10), tail(x, 10)))() |>
+  mutate(country = reorder(country, ratio))
+
+top_bottom_2012 |>
+  ggplot(aes(x = ratio, y = country, fill = ratio)) +
+  geom_col() +
+  labs(
+    title = "Top and Bottom 10 Countries by Student-Teacher Ratio",
+    subtitle = "Year: 2012 | Primary Education",
+    x = "Student-Teacher Ratio",
+    y = "Country"
+  ) +
+  theme(legend.position = "none")
+```
+
+## Q8.4
+
+```{r}
+plot_ratio_by_year <- function(yr) {
+  student_ratio |>
+    filter(year == yr, indicator == "Primary Education") |>
+    filter(!is.na(student_ratio)) |>
+    group_by(country) |>
+    summarise(ratio = mean(student_ratio, na.rm = TRUE)) |>
+    arrange(ratio) |>
+    (\(x) bind_rows(head(x, 10), tail(x, 10)))() |>
+    mutate(country = reorder(country, ratio)) |>
+    ggplot(aes(x = ratio, y = country, fill = ratio)) +
+    geom_col() +
+    labs(
+      title = "Top and Bottom 10 Countries by Student-Teacher Ratio",
+      subtitle = paste("Year:", yr, "| Primary Education"),
+      x = "Student-Teacher Ratio",
+      y = "Country"
+    ) +
+    theme(legend.position = "none") |>
+    print()
+}
+```
+
+## Q8.5
+
+```{r}
+2012:2017 |> sapply(plot_ratio_by_year)
+```
+
+# Question 9
+
+## Q9.0
+
+```{r}
+animal_outcomes <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-07-21/animal_outcomes.csv')
+animal_complaints <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-07-21/animal_complaints.csv')
+brisbane_complaints <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-07-21/brisbane_complaints.csv')
+```
+
+## Q9.1
+
+```{r}
+animal_outcomes |> glimpse()
+animal_complaints |> glimpse()
+brisbane_complaints |> glimpse()
+```
+
+## Q9.2
+
+```{r}
+clean_names_fn <- function(df) {
+  df |> clean_names()
+}
+
+animal_outcomes   <- animal_outcomes   |> clean_names_fn()
+animal_complaints <- animal_complaints |> clean_names_fn()
+brisbane_complaints <- brisbane_complaints |> clean_names_fn()
+animal_outcomes |> names()
+animal_complaints |> names()
+brisbane_complaints |> names()
+```
+
+## Q9.3
+
+```{r}
+plot_bar <- function(df, var) {
+  df |>
+    count({{ var }}) |>
+    ggplot(aes(x = reorder({{ var }}, n), y = n, fill = {{ var }})) +
+    geom_col() +
+    coord_flip() +
+    labs(
+      x = deparse(substitute(var)),
+      y = "Count"
+    ) +
+    theme(legend.position = "none")
+}
+```
+
+## Q9.4
+
+```{r}
+animal_outcomes |> plot_bar(animal_type) +
+  labs(title = "Count by Animal Type", subtitle = "animal_outcomes dataset")
+
+animal_outcomes |> plot_bar(outcome) +
+  labs(title = "Count by Outcome", subtitle = "animal_outcomes dataset")
+
+animal_complaints |> plot_bar(animal_type) +
+  labs(title = "Count by Animal Type", subtitle = "animal_complaints dataset")
+
+animal_complaints |> plot_bar(complaint_type) +
+  labs(title = "Count by Complaint Type", subtitle = "animal_complaints dataset")
+
+brisbane_complaints |> plot_bar(animal_type) +
+  labs(title = "Count by Animal Type", subtitle = "brisbane_complaints dataset")
+
+brisbane_complaints |> plot_bar(category) +
+  labs(title = "Count by Category", subtitle = "brisbane_complaints dataset")
+```
+
+# Question 10
+
+```{r}
+avg_ozone_by_month <- function(data) {
+  
+  calc_avg_ozone <- function(df) {
+    df |>
+      filter(!is.na(Ozone)) |>
+      summarise(avg_ozone = mean(Ozone))
+  }
+  
+  data |>
+    group_by(Month) |>
+    nest() |>
+    mutate(avg_ozone = map_dbl(data, ~ calc_avg_ozone(.x) |> pull(avg_ozone))) |>
+    select(Month, avg_ozone) |>
+    print()
+}
+
+airquality |> avg_ozone_by_month()
+```
